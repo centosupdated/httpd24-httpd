@@ -44,7 +44,7 @@
 Summary: Apache HTTP Server
 Name: %{?scl:%scl_prefix}httpd
 Version: 2.4.6
-Release: 19%{?dist}
+Release: 21%{?dist}
 URL: http://httpd.apache.org/
 Source0: http://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2
 Source1: index.html
@@ -105,6 +105,11 @@ Patch60: httpd-2.4.6-r1537535.patch
 # Security fixes
 Patch200: httpd-2.4.6-CVE-2013-6438.patch
 Patch201: httpd-2.4.6-CVE-2014-0098.patch
+Patch202: httpd-2.4.6-CVE-2013-4352.patch
+Patch203: httpd-2.4.6-CVE-2014-0117.patch
+Patch204: httpd-2.4.6-CVE-2014-0118.patch
+Patch205: httpd-2.4.6-CVE-2014-0226.patch
+Patch206: httpd-2.4.6-CVE-2014-0231.patch
 License: ASL 2.0
 Group: System Environment/Daemons
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root
@@ -257,6 +262,11 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 
 %patch200 -p1 -b .cve6438
 %patch201 -p1 -b .cve0098
+%patch202 -p1 -b .cve4352
+%patch203 -p1 -b .cve0117
+%patch204 -p1 -b .cve0118
+%patch205 -p1 -b .cve0226
+%patch206 -p1 -b .cve0231
 
 # Patch in the vendor string and the release string
 sed -i '/^#define PLATFORM/s/Unix/%{vstring}/' os/unix/os.h
@@ -795,6 +805,13 @@ rm -rf $RPM_BUILD_ROOT
 %endif
 
 %changelog
+* Fri Jul 18 2014 Jan Kaluza <jkaluza@redhat.com> - 2.4.6-21
+- mod_cgid: add security fix for CVE-2014-0231
+- mod_proxy: add security fix for CVE-2014-0117
+- mod_deflate: add security fix for CVE-2014-0118
+- mod_status: add security fix for CVE-2014-0226
+- mod_cache: add secutiry fix for CVE-2013-4352
+
 * Thu Mar 20 2014 Jan Kaluza <jkaluza@redhat.com> - 2.4.6-19
 - mod_dav: add security fix for CVE-2013-6438 (#1077885)
 - mod_log_config: add security fix for CVE-2014-0098 (#1077885)
