@@ -44,7 +44,7 @@
 Summary: Apache HTTP Server
 Name: %{?scl:%scl_prefix}httpd
 Version: 2.4.6
-Release: 21%{?dist}
+Release: 25%{?dist}
 URL: http://httpd.apache.org/
 Source0: http://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2
 Source1: index.html
@@ -102,6 +102,7 @@ Patch57: httpd-2.4.6-proxybrigade.patch
 Patch58: httpd-2.4.6-r1507681+.patch
 Patch59: httpd-2.4.6-r1556473.patch
 Patch60: httpd-2.4.6-r1537535.patch
+Patch61: httpd-2.4.6-proxy-wss-ssl.patch
 # Security fixes
 Patch200: httpd-2.4.6-CVE-2013-6438.patch
 Patch201: httpd-2.4.6-CVE-2014-0098.patch
@@ -110,6 +111,8 @@ Patch203: httpd-2.4.6-CVE-2014-0117.patch
 Patch204: httpd-2.4.6-CVE-2014-0118.patch
 Patch205: httpd-2.4.6-CVE-2014-0226.patch
 Patch206: httpd-2.4.6-CVE-2014-0231.patch
+Patch207: httpd-2.4.6-CVE-2013-5704.patch
+Patch208: httpd-2.4.6-CVE-2014-3581.patch
 License: ASL 2.0
 Group: System Environment/Daemons
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root
@@ -259,6 +262,7 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 %patch58 -p1 -b .r1507681+
 %patch59 -p1 -b .r1556473
 %patch60 -p1 -b .r1537535
+%patch61 -p1 -b .wssssl
 
 %patch200 -p1 -b .cve6438
 %patch201 -p1 -b .cve0098
@@ -267,6 +271,8 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 %patch204 -p1 -b .cve0118
 %patch205 -p1 -b .cve0226
 %patch206 -p1 -b .cve0231
+%patch207 -p1 -b .cve5704
+%patch208 -p1 -b .cve3581
 
 # Patch in the vendor string and the release string
 sed -i '/^#define PLATFORM/s/Unix/%{vstring}/' os/unix/os.h
@@ -805,7 +811,19 @@ rm -rf $RPM_BUILD_ROOT
 %endif
 
 %changelog
-* Fri Jul 18 2014 Jan Kaluza <jkaluza@redhat.com> - 2.4.6-21
+* Tue Nov 25 2014 Jan Kaluza <jkaluza@redhat.com> - 2.4.6-25
+- Remove mod_proxy_fcgi fix for heap-based buffer overflow,
+  httpd-2.4.6 is not affected (CVE-2014-3583)
+
+* Tue Nov 25 2014 Jan Kaluza <jkaluza@redhat.com> - 2.4.6-24
+- mod_proxy_wstunnel: Fix the use of SSL with the "wss:" scheme (#1141950)
+
+* Mon Nov 24 2014 Jan Kaluza <jkaluza@redhat.com> - 2.4.6-23
+- core: fix bypassing of mod_headers rules via chunked requests (CVE-2013-5704)
+- mod_cache: fix NULL pointer dereference on empty Content-Type (CVE-2014-3581)
+- mod_proxy_fcgi: fix heap-based buffer overflow (CVE-2014-3583)
+
+* Fri Jul 18 2014 Jan Kaluza <jkaluza@redhat.com> - 2.4.6-22
 - mod_cgid: add security fix for CVE-2014-0231
 - mod_proxy: add security fix for CVE-2014-0117
 - mod_deflate: add security fix for CVE-2014-0118
