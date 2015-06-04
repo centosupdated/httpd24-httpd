@@ -100,7 +100,7 @@ http://svn.apache.org/viewvc?view=revision&revision=1487772
 --- httpd-2.4.6/modules/ssl/ssl_engine_init.c.r1332643+
 +++ httpd-2.4.6/modules/ssl/ssl_engine_init.c
 @@ -725,6 +725,11 @@ static void ssl_init_ctx_callbacks(serve
- #endif
+     SSL_CTX_set_tmp_dh_callback(ctx,  ssl_callback_TmpDH);
  
      SSL_CTX_set_info_callback(ctx, ssl_callback_Info);
 +
@@ -110,7 +110,7 @@ http://svn.apache.org/viewvc?view=revision&revision=1487772
 +#endif
  }
  
- static void ssl_init_ctx_verify(server_rec *s,
+ static apr_status_t ssl_init_ctx_verify(server_rec *s,
 --- httpd-2.4.6/modules/ssl/ssl_engine_io.c.r1332643+
 +++ httpd-2.4.6/modules/ssl/ssl_engine_io.c
 @@ -297,6 +297,7 @@ typedef struct {
@@ -264,7 +264,7 @@ http://svn.apache.org/viewvc?view=revision&revision=1487772
 +
 +#endif /* HAVE_TLS_NPN */
 +
- #ifndef OPENSSL_NO_SRP
+ #ifdef HAVE_SRP
  
  int ssl_callback_SRPServerParams(SSL *ssl, int *ad, void *arg)
 --- httpd-2.4.6/modules/ssl/ssl_private.h.r1332643+
@@ -287,9 +287,9 @@ http://svn.apache.org/viewvc?view=revision&revision=1487772
 +#define HAVE_TLS_NPN
 +#endif
 +
- #if (OPENSSL_VERSION_NUMBER >= 0x10000000)
- #define MODSSL_SSL_CIPHER_CONST const
- #define MODSSL_SSL_METHOD_CONST const
+ #if defined(SSL_OP_NO_TLSv1_2)
+ #define HAVE_TLSV1_X
+ #endif
 @@ -487,6 +494,12 @@ typedef struct {
                       * connection */
      } reneg_state;
@@ -310,4 +310,4 @@ http://svn.apache.org/viewvc?view=revision&revision=1487772
 +int ssl_callback_AdvertiseNextProtos(SSL *ssl, const unsigned char **data, unsigned int *len, void *arg);
  
  /**  Session Cache Support  */
- void         ssl_scache_init(server_rec *, apr_pool_t *);
+ apr_status_t ssl_scache_init(server_rec *, apr_pool_t *);

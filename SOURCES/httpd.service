@@ -5,9 +5,9 @@ After=network.target remote-fs.target nss-lookup.target
 [Service]
 Type=notify
 EnvironmentFile=$sysconfdir/sysconfig/httpd
-ExecStart=$sbindir/httpd $OPTIONS -DFOREGROUND
-ExecReload=$sbindir/httpd $OPTIONS -k graceful
-ExecStop=$sbindir/httpd $OPTIONS -k graceful-stop
+ExecStart=$sbindir/httpd-scl-wrapper $OPTIONS -DFOREGROUND
+ExecReload=$sbindir/httpd-scl-wrapper $OPTIONS -k graceful
+ExecStop=$sbindir/httpd-scl-wrapper $OPTIONS -k graceful-stop
 # We want systemd to give httpd some time to finish gracefully, but still want
 # it to kill httpd after TimeoutStopSec if something went wrong during the
 # graceful stop. Normally, Systemd sends SIGTERM signal right after the

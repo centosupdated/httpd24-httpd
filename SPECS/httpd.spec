@@ -43,8 +43,8 @@
 
 Summary: Apache HTTP Server
 Name: %{?scl:%scl_prefix}httpd
-Version: 2.4.6
-Release: 25%{?dist}
+Version: 2.4.12
+Release: 6%{?dist}
 URL: http://httpd.apache.org/
 Source0: http://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2
 Source1: index.html
@@ -72,6 +72,8 @@ Source24: 00-systemd.conf
 Source25: 01-session.conf
 Source26: action-graceful.sh
 Source27: action-configtest.sh
+Source28: 00-optional.conf
+Source29: httpd-scl-wrapper
 # Documentation
 Source30: README.confd
 Source40: htcacheclean.service
@@ -83,6 +85,7 @@ Patch2: httpd-2.4.3-apxs.patch
 Patch3: httpd-2.4.1-deplibs.patch
 Patch5: httpd-2.4.3-layout.patch
 Patch6: httpd-2.4.3-apctl-systemd.patch
+Patch7: httpd-2.4.12-skiplist.patch
 # Features/functional changes
 Patch21: httpd-2.4.6-full-release.patch
 Patch23: httpd-2.4.4-export.patch
@@ -95,24 +98,11 @@ Patch29: httpd-2.4.3-mod_systemd.patch
 Patch30: httpd-2.4.4-cachehardmax.patch
 Patch31: httpd-2.4.6-sslmultiproxy.patch
 # Bug fixes
-Patch51: httpd-2.4.3-sslsninotreq.patch
 Patch55: httpd-2.4.4-malformed-host.patch
 Patch56: httpd-2.4.4-mod_unique_id.patch
-Patch57: httpd-2.4.6-proxybrigade.patch
-Patch58: httpd-2.4.6-r1507681+.patch
 Patch59: httpd-2.4.6-r1556473.patch
-Patch60: httpd-2.4.6-r1537535.patch
-Patch61: httpd-2.4.6-proxy-wss-ssl.patch
-# Security fixes
-Patch200: httpd-2.4.6-CVE-2013-6438.patch
-Patch201: httpd-2.4.6-CVE-2014-0098.patch
-Patch202: httpd-2.4.6-CVE-2013-4352.patch
-Patch203: httpd-2.4.6-CVE-2014-0117.patch
-Patch204: httpd-2.4.6-CVE-2014-0118.patch
-Patch205: httpd-2.4.6-CVE-2014-0226.patch
-Patch206: httpd-2.4.6-CVE-2014-0231.patch
-Patch207: httpd-2.4.6-CVE-2013-5704.patch
-Patch208: httpd-2.4.6-CVE-2014-3581.patch
+Patch63: httpd-2.4.6-ab-overflow.patch
+Patch64: httpd-2.4.6-sigint.patch
 License: ASL 2.0
 Group: System Environment/Daemons
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root
@@ -202,7 +192,6 @@ Summary: HTML and XML content filters for the Apache HTTP Server
 Requires: %{?scl:%scl_prefix}httpd = 0:%{version}-%{release}, %{?scl:%scl_prefix}httpd-mmn = %{mmnisa}
 BuildRequires: libxml2-devel
 Epoch: 1
-Obsoletes: mod_proxy_html < 1:2.4.1-2
 
 %description -n %{?scl:%scl_prefix}mod_proxy_html
 The mod_proxy_html and mod_xml2enc modules provide filters which can
@@ -243,6 +232,7 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 %patch3 -p1 -b .deplibs
 %patch5 -p1 -b .layout
 %patch6 -p1 -b .apctlsystemd
+%patch7 -p1 -b .skiplist
 
 %patch21 -p1 -b .fullrelease
 %patch23 -p1 -b .export
@@ -255,24 +245,11 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 %patch30 -p1 -b .cachehardmax
 %patch31 -p1 -b .sslmultiproxy
 
-%patch51 -p1 -b .sninotreq
 %patch55 -p1 -b .malformedhost
 %patch56 -p1 -b .uniqueid
-%patch57 -p1 -b .proxybrigade
-%patch58 -p1 -b .r1507681+
 %patch59 -p1 -b .r1556473
-%patch60 -p1 -b .r1537535
-%patch61 -p1 -b .wssssl
-
-%patch200 -p1 -b .cve6438
-%patch201 -p1 -b .cve0098
-%patch202 -p1 -b .cve4352
-%patch203 -p1 -b .cve0117
-%patch204 -p1 -b .cve0118
-%patch205 -p1 -b .cve0226
-%patch206 -p1 -b .cve0231
-%patch207 -p1 -b .cve5704
-%patch208 -p1 -b .cve3581
+%patch63 -p1 -b .aboverflow
+%patch64 -p1 -b .sigint
 
 # Patch in the vendor string and the release string
 sed -i '/^#define PLATFORM/s/Unix/%{vstring}/' os/unix/os.h
@@ -367,6 +344,8 @@ sed -i 's|\$sysconfdir|%{_sysconfdir}|' \
     $RPM_BUILD_ROOT%{_unitdir}/%{httpd_service}
 sed -i 's|\$localstatedir|%{_localstatedir}|' \
     $RPM_BUILD_ROOT%{_unitdir}/%{httpd_service}
+sed -i 's|\$sclscripts|%{?_scl_scripts}|' \
+    $RPM_BUILD_ROOT%{_unitdir}/%{httpd_service}
 
 # Change the htcacheclean.service paths
 sed -i 's|\$sbindir|%{_sbindir}|' \
@@ -376,6 +355,8 @@ sed -i 's|\$sysconfdir|%{_sysconfdir}|' \
 sed -i 's|\$localstatedir|%{_localstatedir}|' \
     $RPM_BUILD_ROOT%{_unitdir}/%{htcacheclean_service}
 sed -i 's|\$httpd_service|%{httpd_service}|' \
+    $RPM_BUILD_ROOT%{_unitdir}/%{htcacheclean_service}
+sed -i 's|\$sclscripts|%{?_scl_scripts}|' \
     $RPM_BUILD_ROOT%{_unitdir}/%{htcacheclean_service}
 %else
 # install SYSV init stuff
@@ -392,6 +373,8 @@ sed -i 's|\$sysconfdir|%{_sysconfdir}|' \
     $RPM_BUILD_ROOT/etc/rc.d/init.d/%{httpd_init}
 sed -i 's|\$localstatedir|%{_localstatedir}|' \
     $RPM_BUILD_ROOT/etc/rc.d/init.d/%{httpd_init}
+sed -i 's|\$sclscripts|%{?_scl_scripts}|' \
+    $RPM_BUILD_ROOT/etc/rc.d/init.d/%{httpd_init}
 
 # Change the htcacheclean.init paths
 sed -i 's|\$sbindir|%{_sbindir}|' \
@@ -399,6 +382,8 @@ sed -i 's|\$sbindir|%{_sbindir}|' \
 sed -i 's|\$sysconfdir|%{_sysconfdir}|' \
     $RPM_BUILD_ROOT/etc/rc.d/init.d/%{htcacheclean_init}
 sed -i 's|\$localstatedir|%{_localstatedir}|' \
+    $RPM_BUILD_ROOT/etc/rc.d/init.d/%{htcacheclean_init}
+sed -i 's|\$sclscripts|%{?_scl_scripts}|' \
     $RPM_BUILD_ROOT/etc/rc.d/init.d/%{htcacheclean_init}
 %endif
 
@@ -409,7 +394,7 @@ install -m 644 $RPM_SOURCE_DIR/README.confd \
     $RPM_BUILD_ROOT%{_sysconfdir}/httpd/conf.d/README
 for f in 00-base.conf 00-mpm.conf 00-lua.conf 01-cgi.conf 00-dav.conf \
          00-proxy.conf 00-ssl.conf 01-ldap.conf 00-proxyhtml.conf \
-         01-ldap.conf 01-session.conf 00-systemd.conf; do
+         01-ldap.conf 01-session.conf 00-systemd.conf 00-optional.conf; do
   install -m 644 -p $RPM_SOURCE_DIR/$f \
         $RPM_BUILD_ROOT%{_sysconfdir}/httpd/conf.modules.d/$f
 done
@@ -536,12 +521,12 @@ install -m755 $RPM_SOURCE_DIR/httpd-ssl-pass-dialog \
 
 %if %{use_systemd}
 # Install action scripts
-mkdir -p $RPM_BUILD_ROOT%{_root_libexecdir}/initscripts/legacy-actions/%{?scl:%scl_prefix}httpd
+mkdir -p $RPM_BUILD_ROOT/%{_root_libexecdir}/initscripts/legacy-actions/%{?scl:%scl_prefix}httpd
 for f in graceful configtest; do
 	install -p -m 755 $RPM_SOURCE_DIR/action-${f}.sh \
-			$RPM_BUILD_ROOT%{_root_libexecdir}/initscripts/legacy-actions/%{?scl:%scl_prefix}httpd/${f}
+			$RPM_BUILD_ROOT/%{_root_libexecdir}/initscripts/legacy-actions/%{?scl:%scl_prefix}httpd/${f}
 	sed -i 's|\$sbindir|%{_sbindir}|' \
-		$RPM_BUILD_ROOT%{_root_libexecdir}/initscripts/legacy-actions/%{?scl:%scl_prefix}httpd/${f}
+		$RPM_BUILD_ROOT/%{_root_libexecdir}/initscripts/legacy-actions/%{?scl:%scl_prefix}httpd/${f}
 done
 %endif
 
@@ -580,7 +565,7 @@ rm -vf \
       $RPM_BUILD_ROOT%{_sysconfdir}/httpd/conf/mime.types \
       $RPM_BUILD_ROOT%{_libdir}/httpd/modules/*.exp \
       $RPM_BUILD_ROOT%{_libdir}/httpd/build/config.nice \
-      $RPM_BUILD_ROOT%{_bindir}/ap?-config \
+      $RPM_BUILD_ROOT%{_bindir}/{ap?-config,dbmmanage} \
       $RPM_BUILD_ROOT%{_sbindir}/{checkgid,dbmmanage,envvars*} \
       $RPM_BUILD_ROOT%{contentdir}/htdocs/* \
       $RPM_BUILD_ROOT%{_mandir}/man1/dbmmanage.* \
@@ -590,6 +575,8 @@ rm -rf $RPM_BUILD_ROOT/%{_sysconfdir}/httpd/conf/{original,extra}
 
 # Make suexec a+rw so it can be stripped.  %%files lists real permissions
 chmod 755 $RPM_BUILD_ROOT%{_sbindir}/suexec
+
+install -pm 0755 %{SOURCE29} %{buildroot}%{_sbindir}/httpd-scl-wrapper
 
 %pre
 # Add the "apache" user
@@ -606,6 +593,9 @@ chmod 755 $RPM_BUILD_ROOT%{_sbindir}/suexec
 %endif
 semanage fcontext -a -e /var/log/httpd %{httpd_logdir} >/dev/null 2>&1 || :
 restorecon -R %{httpd_logdir} >/dev/null 2>&1 || :
+
+semanage fcontext -a -t httpd_exec_t "%{_root_sbindir}/httpd-scl-wrapper"
+restorecon -R %{_scl_root} >/dev/null 2>&1 || :
 
 %preun
 %if %{use_systemd}
@@ -642,7 +632,7 @@ if [ -f %{sslkey} -o -f %{sslcert} ]; then
    exit 0
 fi
 
-%{_root_bindir}/openssl genrsa -rand /proc/apm:/proc/cpuinfo:/proc/dma:/proc/filesystems:/proc/interrupts:/proc/ioports:/proc/pci:/proc/rtc:/proc/uptime 1024 > %{sslkey} 2> /dev/null
+%{_root_bindir}/openssl genrsa -rand /proc/apm:/proc/cpuinfo:/proc/dma:/proc/filesystems:/proc/interrupts:/proc/ioports:/proc/pci:/proc/rtc:/proc/uptime 2048 > %{sslkey} 2> /dev/null
 
 FQDN=`hostname`
 if [ "x${FQDN}" = "x" ]; then
@@ -650,7 +640,7 @@ if [ "x${FQDN}" = "x" ]; then
 fi
 
 cat << EOF | %{_root_bindir}/openssl req -new -key %{sslkey} \
-         -x509 -days 365 -set_serial $RANDOM -extensions v3_req \
+         -x509 -sha256 -days 365 -set_serial $RANDOM -extensions v3_req \
          -out %{sslcert} 2>/dev/null
 --
 SomeState
@@ -715,6 +705,7 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/fcgistarter
 %{_sbindir}/apachectl
 %{_sbindir}/rotatelogs
+%{_sbindir}/httpd-scl-wrapper
 %caps(cap_setuid,cap_setgid+pe) %attr(510,root,%{suexec_caller}) %{_sbindir}/suexec
 
 %dir %{_libdir}/httpd
@@ -811,6 +802,38 @@ rm -rf $RPM_BUILD_ROOT
 %endif
 
 %changelog
+* Thu Mar 05 2015 Jan Kaluza <jkaluza@redhat.com> - 2.4.12-6
+- remove old sslsninotreq patch (#1199040)
+
+* Thu Feb 26 2015 Jan Kaluza <jkaluza@redhat.com> - 2.4.12-5
+- fix wrong path to document root in httpd.conf (#1196559)
+
+* Tue Feb 17 2015 Jan Kaluza <jkaluza@redhat.com> - 2.4.12-4
+- fix SELinux context of httpd-scl-wrapper (#1193456)
+
+* Tue Feb 03 2015 Jan Kaluza <jkaluza@redhat.com> - 2.4.12-3
+- include apr_skiplist and build against system APR/APR-util (#1187646)
+
+* Mon Feb 02 2015 Jan Kaluza <jkaluza@redhat.com> - 2.4.12-2
+- rebuild against new APR/APR-util (#1187646)
+
+* Wed Jan 28 2015 Jan Kaluza <jkaluza@redhat.com> - 2.4.12-1
+- update to version 2.4.12
+- fix possible crash in SIGINT handling (#1184034)
+
+* Thu Jan 08 2015 Jan Kaluza <jkaluza@redhat.com> - 2.4.10-2
+- allow enabling additional SCLs using service-environment file
+- enable mod_request by default for mod_auth_form
+- move disabled-by-default modules from 00-base.conf to 00-optional.conf
+
+* Fri Jan 02 2015 Jan Kaluza <jkaluza@redhat.com> - 2.4.10-1
+- update to 2.4.10
+- remove mod_proxy_html obsolete (#1174790)
+- remove dbmmanage from httpd-tools (#1151375)
+- add slash before root_libexecdir macro (#1149076)
+- ab: fix integer overflow when printing stats with lot of requests (#1091650)
+- mod_ssl: use 2048-bit RSA key with SHA-256 signature in dummy certificate (#1079925)
+
 * Tue Nov 25 2014 Jan Kaluza <jkaluza@redhat.com> - 2.4.6-25
 - Remove mod_proxy_fcgi fix for heap-based buffer overflow,
   httpd-2.4.6 is not affected (CVE-2014-3583)
