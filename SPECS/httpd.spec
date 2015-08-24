@@ -44,7 +44,7 @@
 Summary: Apache HTTP Server
 Name: %{?scl:%scl_prefix}httpd
 Version: 2.4.12
-Release: 6%{?dist}
+Release: 6%{?dist}.1
 URL: http://httpd.apache.org/
 Source0: http://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2
 Source1: index.html
@@ -103,6 +103,11 @@ Patch56: httpd-2.4.4-mod_unique_id.patch
 Patch59: httpd-2.4.6-r1556473.patch
 Patch63: httpd-2.4.6-ab-overflow.patch
 Patch64: httpd-2.4.6-sigint.patch
+# Security fixed
+Patch200: httpd-2.4.12-CVE-2015-0228.patch
+Patch201: httpd-2.4.12-CVE-2015-0253.patch
+Patch202: httpd-2.4.12-CVE-2015-3183.patch
+Patch203: httpd-2.4.12-CVE-2015-3185.patch
 License: ASL 2.0
 Group: System Environment/Daemons
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root
@@ -250,6 +255,11 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 %patch59 -p1 -b .r1556473
 %patch63 -p1 -b .aboverflow
 %patch64 -p1 -b .sigint
+
+%patch200 -p1 -b .cve0228
+%patch201 -p1 -b .cve0253
+%patch202 -p1 -b .cve3183
+%patch203 -p1 -b .cve3185
 
 # Patch in the vendor string and the release string
 sed -i '/^#define PLATFORM/s/Unix/%{vstring}/' os/unix/os.h
@@ -802,6 +812,14 @@ rm -rf $RPM_BUILD_ROOT
 %endif
 
 %changelog
+* Tue Aug 11 2015 Jan Kaluza <jkaluza@redhat.com> - 2.4.12-6.1
+- core: fix chunk header parsing defect (CVE-2015-3183)
+- core: replace of ap_some_auth_required with ap_some_authn_required
+  and ap_force_authn hook (CVE-2015-3185)
+- core: fix pointer dereference crash with ErrorDocument 400 pointing
+  to a local URL-path (CVE-2015-0253)
+- mod_lua: fix possible mod_lua crash due to websocket bug (CVE-2015-0228)
+
 * Thu Mar 05 2015 Jan Kaluza <jkaluza@redhat.com> - 2.4.12-6
 - remove old sslsninotreq patch (#1199040)
 
