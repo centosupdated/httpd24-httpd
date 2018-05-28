@@ -49,7 +49,7 @@
 Summary: Apache HTTP Server
 Name: %{?scl:%scl_prefix}httpd
 Version: 2.4.27
-Release: 8%{?dist}
+Release: 8%{?dist}.1
 URL: http://httpd.apache.org/
 Source0: http://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2
 Source1: index.html
@@ -120,6 +120,7 @@ Patch74: httpd-2.4.25-rev-r1748324+.patch
 Patch75: httpd-2.4.6-r1664565.patch
 Patch76: httpd-2.4.6-rotatelog-timezone.patch
 Patch77: httpd-2.4.27-mod_authz_dbd-missing-query.patch
+Patch78: httpd-2.4.27-r1807771.patch
 # Security fixes
 Patch200: httpd-2.4.27-CVE-2017-9798.patch
 License: ASL 2.0
@@ -312,6 +313,7 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 %patch75 -p1 -b .r1664565
 %patch76 -p1 -b .rotatelogtimezone
 %patch77 -p1 -b .missingquery
+%patch78 -p1 -b .r1807771
 
 %patch200 -p1 -b .CVE-2017-9798
 
@@ -961,6 +963,9 @@ rm -rf $RPM_BUILD_ROOT
 %endif
 
 %changelog
+* Fri May 04 2018 Luboš Uhliarik <luhliari@redhat.com> - 2.4.27-8.1
+- Resolves: #1569093 - HTTP/2 connections hang and timeout
+
 * Wed Sep 20 2017 Luboš Uhliarik <luhliari@redhat.com> - 2.4.27-8
 - Resolves: #1480506 - mod_authz_dbd segfaults when AuthzDBDQuery missing
 
