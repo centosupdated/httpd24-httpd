@@ -3,9 +3,11 @@
 %if 0%{?rhel} >= 7
 %define use_systemd 1
 %define use_system_apr 1
+%define enable_mod_md 1
 %else
 %define use_systemd 0
 %define use_system_apr 0
+%define enable_mod_md 0
 %endif
 
 # If we are using system APR and building as collection, we have to set
@@ -48,8 +50,8 @@
 
 Summary: Apache HTTP Server
 Name: %{?scl:%scl_prefix}httpd
-Version: 2.4.27
-Release: 8%{?dist}.1
+Version: 2.4.34
+Release: 7%{?dist}
 URL: http://httpd.apache.org/
 Source0: http://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2
 Source1: index.html
@@ -79,50 +81,47 @@ Source26: action-graceful.sh
 Source27: action-configtest.sh
 Source28: 00-optional.conf
 Source29: httpd-scl-wrapper
+Source30: 01-md.conf
+
 # Documentation
-Source30: README.confd
 Source40: htcacheclean.service
 Source41: htcacheclean.sysconf
 Source42: htcacheclean.init
+Source43: README.confd
+
 # build/scripts patches
 Patch1: httpd-2.4.1-apctl.patch
 Patch2: httpd-2.4.25-apxs.patch
 Patch3: httpd-2.4.1-deplibs.patch
 Patch5: httpd-2.4.3-layout.patch
 Patch6: httpd-2.4.3-apctl-systemd.patch
-Patch7: httpd-2.4.12-skiplist.patch
+Patch7: httpd-2.4.34-skiplist.patch
 Patch8: httpd-2.4.25-detect-systemd.patch
 # Features/functional changes
 Patch20: httpd-2.4.10-mod_systemd.patch
 Patch21: httpd-2.4.6-full-release.patch
-Patch23: httpd-2.4.4-export.patch
+Patch23: httpd-2.4.34-export.patch
 Patch24: httpd-2.4.1-corelimit.patch
 Patch25: httpd-2.4.25-selinux.patch
-Patch26: httpd-2.4.4-r1337344+.patch
 Patch27: httpd-2.4.2-icons.patch
-Patch28: httpd-2.4.6-r1332643+.patch
 Patch30: httpd-2.4.4-cachehardmax.patch
-Patch31: httpd-2.4.6-sslmultiproxy.patch
-Patch32: httpd-2.4.3-sslsninotreq.patch
-Patch33: httpd-2.4.26-sslalpnthunks.patch
 # Bug fixes
-Patch56: httpd-2.4.4-mod_unique_id.patch
-Patch59: httpd-2.4.6-r1556473.patch
 Patch62: httpd-2.4.6-apachectl-status.patch
-Patch63: httpd-2.4.6-ab-overflow.patch
-Patch64: httpd-2.4.6-sigint.patch
 Patch65: httpd-2.4.17-autoindex-revert.patch
-Patch68: httpd-2.4.6-ap-ipv6.patch
 Patch69: httpd-2.4.6-apachectl-httpd-env.patch
 Patch70: httpd-2.4.6-bomb.patch
 Patch71: httpd-2.4.18-apachectl-httpd-env2.patch
 Patch74: httpd-2.4.25-rev-r1748324+.patch
-Patch75: httpd-2.4.6-r1664565.patch
-Patch76: httpd-2.4.6-rotatelog-timezone.patch
-Patch77: httpd-2.4.27-mod_authz_dbd-missing-query.patch
-Patch78: httpd-2.4.27-r1807771.patch
+Patch75: httpd-2.4.34-apr-escape.patch
+Patch76: httpd-2.4.34-scl-libnghttp2.patch
+Patch77: httpd-2.4.34-scl-libcurl.patch
+Patch78: httpd-2.4.33-mddefault.patch
+Patch79: httpd-2.4.34-r1836472.patch
+Patch80: httpd-2.4.34-statements-comment.patch
+
 # Security fixes
-Patch200: httpd-2.4.27-CVE-2017-9798.patch
+Patch200: httpd-2.4.34-CVE-2018-11763.patch
+
 License: ASL 2.0
 Group: System Environment/Daemons
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root
@@ -224,6 +223,21 @@ The mod_ssl module provides strong cryptography for the Apache Web
 server via the Secure Sockets Layer (SSL) and Transport Layer
 Security (TLS) protocols.
 
+%if %{enable_mod_md}
+%package -n %{?scl:%scl_prefix}mod_md
+Group: System Environment/Daemons
+Summary: Certificate provisioning using ACME for the Apache HTTP Server
+Requires: %{?scl:%scl_prefix}httpd = 0:%{version}-%{release}, %{?scl:%scl_prefix}httpd-mmn = %{mmnisa}
+BuildRequires: jansson-devel, %{?scl:%scl_prefix}libcurl-devel
+
+%description -n %{?scl:%scl_prefix}mod_md
+This module manages common properties of domains for one or more
+virtual hosts. Specifically it can use the ACME protocol (RFC Draft)
+to automate certificate provisioning. These will be configured for
+managed domains and their virtual hosts automatically. This includes
+renewal of certificates before they expire.
+%endif
+
 %package -n %{?scl:%scl_prefix}mod_proxy_html
 Group: System Environment/Daemons
 Summary: HTML and XML content filters for the Apache HTTP Server
@@ -261,6 +275,11 @@ authentication to the Apache HTTP Server.
 Group: System Environment/Daemons
 Summary: Session interface for the Apache HTTP Server
 Requires: %{?scl:%scl_prefix}httpd = 0:%{version}-%{release}, %{?scl:%scl_prefix}httpd-mmn = %{mmnisa}
+%if %{use_system_apr}
+Requires: apr-util-openssl
+%else
+Requires: %{?scl:%scl_prefix}apr-util-openssl
+%endif
 %if 0%{?rhel} < 7
 Requires(post): policycoreutils
 Requires(post): policycoreutils-python
@@ -275,6 +294,7 @@ interface for storing and accessing per-user session data.
 export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 %endif
 %setup -q %{?scl:-n %{pkg_name}-%{version}}
+
 %patch1 -p1 -b .apctl
 %patch2 -p1 -b .apxs
 %patch3 -p1 -b .deplibs
@@ -293,29 +313,21 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 %patch23 -p1 -b .export
 %patch24 -p1 -b .corelimit
 %patch25 -p1 -b .selinux
-%patch26 -p1 -b .r1337344+
 %patch27 -p1 -b .icons
-%patch28 -p1 -b .r1332643+
 %patch30 -p1 -b .cachehardmax
-%patch31 -p1 -b .sslmultiproxy
-%patch32 -p1 -b .sslsninotreq
-%patch33 -p1 -b .sslalpnthunks
 
-%patch56 -p1 -b .uniqueid
-%patch59 -p1 -b .r1556473
-%patch63 -p1 -b .aboverflow
-%patch64 -p1 -b .sigint
 %patch65 -p1 -b .autoindexrevert
-%patch68 -p1 -b .ipv6
 %patch69 -p1 -b .envhttpd
 %patch70 -p1 -b .bomb
 %patch74 -p1 -b .rev-r1748324+
-%patch75 -p1 -b .r1664565
-%patch76 -p1 -b .rotatelogtimezone
-%patch77 -p1 -b .missingquery
-%patch78 -p1 -b .r1807771
+%patch75 -p1 -b .apr_escape
+%patch76 -p1 -b .scl_libnghttp2
+%patch77 -p1 -b .scl_libcurl
+%patch78 -p1 -b .md_default
+%patch79 -p1 -b .r1836472
+%patch80 -p1 -b .statementscomment
 
-%patch200 -p1 -b .CVE-2017-9798
+%patch200 -p1 -b .CVE-2018-11763
 
 # Patch in the vendor string and the release string
 sed -i '/^#define PLATFORM/s/Unix/%{vstring}/' os/unix/os.h
@@ -471,6 +483,9 @@ for f in 00-base.conf 00-mpm.conf 00-lua.conf 01-cgi.conf 00-dav.conf \
 %if %{use_systemd}
          00-systemd.conf \
 %endif
+%if %{enable_mod_md}
+         01-md.conf \
+%endif
          01-ldap.conf 01-session.conf 00-optional.conf; do
   install -m 644 -p $RPM_SOURCE_DIR/$f \
         $RPM_BUILD_ROOT%{_sysconfdir}/httpd/conf.modules.d/$f
@@ -531,6 +546,7 @@ sed -i 's|\$localstatedir|%{_localstatedir}|' \
 
 # Other directories
 mkdir -p $RPM_BUILD_ROOT%{_localstatedir}/lib/dav \
+         $RPM_BUILD_ROOT%{_localstatedir}/lib/httpd \
          $RPM_BUILD_ROOT%{_localstatedir}/run/httpd/htcacheclean
 
 # Create cache directory
@@ -595,6 +611,7 @@ ln -s /usr/share/pixmaps/poweredby.png \
 
 # symlinks for /etc/httpd
 ln -s %{httpd_logdir} $RPM_BUILD_ROOT/%{_sysconfdir}/httpd/logs
+ln -s %{_localstatedir}/lib/httpd $RPM_BUILD_ROOT/%{_sysconfdir}/httpd/state
 ln -s %{_localstatedir}/run/httpd $RPM_BUILD_ROOT/%{_sysconfdir}/httpd/run
 ln -s %{_libdir}/httpd/modules $RPM_BUILD_ROOT/%{_sysconfdir}/httpd/modules
 
@@ -822,6 +839,7 @@ rm -rf $RPM_BUILD_ROOT
 %dir %{_sysconfdir}/httpd
 %{_sysconfdir}/httpd/modules
 %{_sysconfdir}/httpd/logs
+%{_sysconfdir}/httpd/state
 %{_sysconfdir}/httpd/run
 %dir %{_sysconfdir}/httpd/conf
 %config(noreplace) %{_sysconfdir}/httpd/conf/httpd.conf
@@ -841,6 +859,9 @@ rm -rf $RPM_BUILD_ROOT
 %exclude %{_sysconfdir}/httpd/conf.modules.d/00-proxyhtml.conf
 %exclude %{_sysconfdir}/httpd/conf.modules.d/01-ldap.conf
 %exclude %{_sysconfdir}/httpd/conf.modules.d/01-session.conf
+%if %{enable_mod_md}
+%exclude %{_sysconfdir}/httpd/conf.modules.d/01-md.conf
+%endif
 
 %config(noreplace) %{_sysconfdir}/sysconfig/httpd
 %config(noreplace) %{_sysconfdir}/sysconfig/htcacheclean
@@ -898,6 +919,7 @@ rm -rf $RPM_BUILD_ROOT
 %attr(0700,apache,apache) %dir %{_localstatedir}/run/httpd/htcacheclean
 %attr(0700,root,root) %dir %{httpd_logdir}
 %attr(0700,apache,apache) %dir %{_localstatedir}/lib/dav
+%attr(0700,apache,apache) %dir %{_localstatedir}/lib/httpd
 %attr(0700,apache,apache) %dir %{_localstatedir}/cache/httpd
 %attr(0700,apache,apache) %dir %{_localstatedir}/cache/httpd/proxy
 
@@ -948,6 +970,12 @@ rm -rf $RPM_BUILD_ROOT
 %{_libdir}/httpd/modules/mod_auth_form.so
 %config(noreplace) %{_sysconfdir}/httpd/conf.modules.d/01-session.conf
 
+%if %{enable_mod_md}
+%files -n %{?scl:%scl_prefix}mod_md
+%{_libdir}/httpd/modules/mod_md.so
+%config(noreplace) %{_sysconfdir}/httpd/conf.modules.d/01-md.conf
+%endif
+
 %files devel
 %defattr(-,root,root)
 %{_includedir}/httpd
@@ -963,8 +991,32 @@ rm -rf $RPM_BUILD_ROOT
 %endif
 
 %changelog
-* Fri May 04 2018 Luboš Uhliarik <luhliari@redhat.com> - 2.4.27-8.1
-- Resolves: #1569093 - HTTP/2 connections hang and timeout
+* Tue Nov 06 2018 Luboš Uhliarik <luhliari@redhat.com> - 2.4.34-7
+- Resolves: #1646937 - Unable to start httpd
+- Resolves: #1638711 - comments should be allowed at the end of Allow from
+  statements
+
+* Wed Oct 31 2018 Luboš Uhliarik <luhliari@redhat.com> - 2.4.34-6
+- Resolves: #1644643 - httpd 2.4.34 regressions
+
+* Thu Oct 25 2018 Luboš Uhliarik <luhliari@redhat.com> - 2.4.34-5
+- Resolves: #1640722 - mod_md is missing in httpd24-httpd
+- Resolves: #1635838 - CVE-2018-11763 httpd24-httpd: httpd:
+  DoS for HTTP/2 connections by continuous SETTINGS
+
+* Thu Sep 27 2018 Luboš Uhliarik <luhliari@redhat.com> - 2.4.34-3
+- Resolves: #1633260 - mod_session missing apr-util-openssl
+
+* Thu Sep 13 2018 Luboš Uhliarik <luhliari@redhat.com> - 2.4.34-2
+- Resolves: #1540167 - provides without httpd24 pre/in-fix
+
+* Thu Jul 19 2018 Luboš Uhliarik <luhliari@redhat.com> - 2.4.34-1
+- update to version 2.4.34
+- removed upstread Fedora layout
+- load mod_proxy_uwsgi by default
+
+* Wed May 02 2018 Luboš Uhliarik <luhliari@redhat.com> - 2.4.27-9
+- Resolves: #1518737 - HTTP/2 connections hang and timeout
 
 * Wed Sep 20 2017 Luboš Uhliarik <luhliari@redhat.com> - 2.4.27-8
 - Resolves: #1480506 - mod_authz_dbd segfaults when AuthzDBDQuery missing

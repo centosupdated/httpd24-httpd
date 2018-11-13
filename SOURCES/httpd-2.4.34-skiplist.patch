@@ -12,15 +12,15 @@ index c891c75..351f1ac 100644
      AC_MSG_RESULT(yes)
      APACHE_MPM_SUPPORTED(event, yes, yes)
 diff --git a/server/mpm/event/config3.m4 b/server/mpm/event/config3.m4
-index 8aa1631..fa9b8af 100644
+index 09d3626..722dfcb 100644
 --- a/server/mpm/event/config3.m4
 +++ b/server/mpm/event/config3.m4
 @@ -2,6 +2,6 @@ dnl ## XXX - Need a more thorough check of the proper flags to use
  
  APACHE_SUBST(MOD_MPM_EVENT_LDADD)
  
--APACHE_MPM_MODULE(event, $enable_mpm_event, event.lo fdqueue.lo,[
-+APACHE_MPM_MODULE(event, $enable_mpm_event, event.lo fdqueue.lo apr_skiplist.lo,[
+-APACHE_MPM_MODULE(event, $enable_mpm_event, event.lo,[
++APACHE_MPM_MODULE(event, $enable_mpm_event, event.lo apr_skiplist.lo, [
      AC_CHECK_FUNCS(pthread_kill)
  ], , [\$(MOD_MPM_EVENT_LDADD)])
 diff --git a/server/mpm/event/apr_skiplist.c b/server/mpm/event/apr_skiplist.c
