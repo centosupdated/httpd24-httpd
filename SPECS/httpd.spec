@@ -51,7 +51,7 @@
 Summary: Apache HTTP Server
 Name: %{?scl:%scl_prefix}httpd
 Version: 2.4.34
-Release: 7%{?dist}.1
+Release: 8%{?dist}.1
 URL: http://httpd.apache.org/
 Source0: http://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2
 Source1: index.html
@@ -123,6 +123,11 @@ Patch80: httpd-2.4.34-statements-comment.patch
 Patch200: httpd-2.4.34-CVE-2018-11763.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=1694980
 Patch201: httpd-2.4.34-CVE-2019-0211.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1741860
+# https://bugzilla.redhat.com/show_bug.cgi?id=1741864
+# https://bugzilla.redhat.com/show_bug.cgi?id=1741868
+Patch202: httpd-2.4.34-CVE-2019-9511-and-9516-and-9517.patch
+
 
 License: ASL 2.0
 Group: System Environment/Daemons
@@ -331,6 +336,7 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 
 %patch200 -p1 -b .CVE-2018-11763
 %patch201 -p1 -b .CVE-2019-0211
+%patch202 -p1 -b .CVE-2019-9511-and-9516-and-9517
 
 # Patch in the vendor string and the release string
 sed -i '/^#define PLATFORM/s/Unix/%{vstring}/' os/unix/os.h
@@ -994,8 +1000,16 @@ rm -rf $RPM_BUILD_ROOT
 %endif
 
 %changelog
-* Wed Apr 03 2019 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-7.1
-- Resolves: #1695428 - CVE-2019-0211 httpd24-httpd: httpd: privilege escalation
+* Thu Aug 29 2019 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-8.1
+- Resolves: #1745694 - CVE-2019-9511 httpd24-httpd: HTTP/2: large amount of data
+  request leads to denial of service
+- Resolves: #1745679 - CVE-2019-9516 httpd24-httpd: HTTP/2: 0-length headers 
+  leads to denial of service
+- Resolves: #1745682 - CVE-2019-9517 httpd24-httpd: HTTP/2: request for large
+  response leads to denial of service
+
+* Wed Apr 03 2019 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-8
+- Resolves: #1695429 - CVE-2019-0211 httpd24-httpd: httpd: privilege escalation
   from modules scripts
 
 * Tue Nov 06 2018 Luboš Uhliarik <luhliari@redhat.com> - 2.4.34-7
