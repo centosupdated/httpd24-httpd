@@ -51,7 +51,7 @@
 Summary: Apache HTTP Server
 Name: %{?scl:%scl_prefix}httpd
 Version: 2.4.34
-Release: 8%{?dist}.1
+Release: 15%{?dist}
 URL: http://httpd.apache.org/
 Source0: http://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2
 Source1: index.html
@@ -82,6 +82,7 @@ Source27: action-configtest.sh
 Source28: 00-optional.conf
 Source29: httpd-scl-wrapper
 Source30: 01-md.conf
+Source31: config.layout
 
 # Documentation
 Source40: htcacheclean.service
@@ -93,7 +94,6 @@ Source43: README.confd
 Patch1: httpd-2.4.1-apctl.patch
 Patch2: httpd-2.4.25-apxs.patch
 Patch3: httpd-2.4.1-deplibs.patch
-Patch5: httpd-2.4.3-layout.patch
 Patch6: httpd-2.4.3-apctl-systemd.patch
 Patch7: httpd-2.4.34-skiplist.patch
 Patch8: httpd-2.4.25-detect-systemd.patch
@@ -118,16 +118,39 @@ Patch77: httpd-2.4.34-scl-libcurl.patch
 Patch78: httpd-2.4.33-mddefault.patch
 Patch79: httpd-2.4.34-r1836472.patch
 Patch80: httpd-2.4.34-statements-comment.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1707636
+Patch81: httpd-2.4.34-r1844002.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1669213
+Patch82: httpd-2.4.34-r1840554.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1673019
+Patch83: httpd-2.4.34-mod-md-perms.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1673019
+Patch84: httpd-2.4.34-r1842929+.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1725922
+Patch85: httpd-2.4.34-r1847288.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1744120
+Patch86: httpd-2.4.34-r1865740.patch
 
 # Security fixes
 Patch200: httpd-2.4.34-CVE-2018-11763.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=1694980
 Patch201: httpd-2.4.34-CVE-2019-0211.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1696095
+Patch202: httpd-2.4.34-CVE-2019-0220.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1696140
+Patch203: httpd-2.4.34-CVE-2019-0217.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1677498
+Patch204: httpd-2.4.34-CVE-2018-17199.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=1741860
 # https://bugzilla.redhat.com/show_bug.cgi?id=1741864
 # https://bugzilla.redhat.com/show_bug.cgi?id=1741868
-Patch202: httpd-2.4.34-CVE-2019-9511-and-9516-and-9517.patch
-
+Patch205: httpd-2.4.34-CVE-2019-9511-and-9516-and-9517.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1668497
+Patch206: httpd-2.4.34-CVE-2018-17189.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1747282
+Patch207: httpd-2.4.34-CVE-2019-10092.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1747290
+Patch208: httpd-2.4.34-CVE-2019-10097.patch
 
 License: ASL 2.0
 Group: System Environment/Daemons
@@ -305,7 +328,6 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 %patch1 -p1 -b .apctl
 %patch2 -p1 -b .apxs
 %patch3 -p1 -b .deplibs
-%patch5 -p1 -b .layout
 %if %{use_systemd}
 %patch6 -p1 -b .apctlsystemd
 %patch7 -p1 -b .skiplist
@@ -333,10 +355,22 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 %patch78 -p1 -b .md_default
 %patch79 -p1 -b .r1836472
 %patch80 -p1 -b .statementscomment
+%patch81 -p1 -b .r1844002
+%patch82 -p1 -b .r1840554
+%patch83 -p1 -b .mod-md-perms
+%patch84 -p1 -b .r1842929+
+%patch85 -p1 -b .r1847288
+%patch86 -p1 -b .r1865740
 
 %patch200 -p1 -b .CVE-2018-11763
 %patch201 -p1 -b .CVE-2019-0211
-%patch202 -p1 -b .CVE-2019-9511-and-9516-and-9517
+%patch202 -p1 -b .CVE-2019-0220
+%patch203 -p1 -b .CVE-2019-0217
+%patch204 -p1 -b .CVE-2018-17199
+%patch205 -p1 -b .CVE-2019-9511-and-9516-and-9517
+%patch206 -p1 -b .CVE-2018-17189
+%patch207 -p1 -b .CVE-2019-10092
+%patch208 -p1 -b .CVE-2019-10097
 
 # Patch in the vendor string and the release string
 sed -i '/^#define PLATFORM/s/Unix/%{vstring}/' os/unix/os.h
@@ -354,6 +388,9 @@ if test "x${vmmn}" != "x%{mmn}"; then
 fi
 
 : Building with MMN %{mmn}, MMN-ISA %{mmnisa} and vendor string '%{vstring}'
+
+# Provide default layout
+cp $RPM_SOURCE_DIR/config.layout .
 
 %build
 # forcibly prevent use of bundled apr, apr-util, pcre
@@ -619,6 +656,7 @@ ln -s /usr/share/pixmaps/poweredby.png \
         $RPM_BUILD_ROOT%{contentdir}/icons/poweredby.png
 
 # symlinks for /etc/httpd
+rmdir $RPM_BUILD_ROOT/%{_sysconfdir}/httpd/{state,run}
 ln -s %{httpd_logdir} $RPM_BUILD_ROOT/%{_sysconfdir}/httpd/logs
 ln -s %{_localstatedir}/lib/httpd $RPM_BUILD_ROOT/%{_sysconfdir}/httpd/state
 ln -s %{_localstatedir}/run/httpd $RPM_BUILD_ROOT/%{_sysconfdir}/httpd/run
@@ -1000,13 +1038,44 @@ rm -rf $RPM_BUILD_ROOT
 %endif
 
 %changelog
-* Thu Aug 29 2019 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-8.1
-- Resolves: #1745694 - CVE-2019-9511 httpd24-httpd: HTTP/2: large amount of data
-  request leads to denial of service
-- Resolves: #1745679 - CVE-2019-9516 httpd24-httpd: HTTP/2: 0-length headers 
+* Wed Nov 13 2019 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-15
+- Related: #1725922 - duplicated cookie in Apache httpd with mod_session
+
+* Tue Oct 08 2019 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-14
+- Resolves: #1743996 (CVE-2019-10097) - CVE-2019-10097 httpd: null-pointer
+  dereference in mod_remoteip
+- Resolves: #1747282 - CVE-2019-10092 httpd24-httpd: httpd: limited cross-site
+  scripting in mod_proxy error page
+
+* Tue Oct 08 2019 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-13
+- Resolves: #1744120 - Unexpected OCSP in proxy SSL connection
+
+* Fri Oct 04 2019 Joe Orton <jorton@redhat.com> - 2.4.34-12
+- Resolves: #1725922 - duplicated cookie in Apache httpd with mod_session
+
+* Tue Sep 24 2019 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-11
+- Resolves: #1678567 (CVE-2018-17189) - CVE-2018-17189 httpd: mod_http2:
+  DoS via slow, unneeded request bodies
+
+* Wed Aug 28 2019 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-10
+- Resolves: #1745695 - CVE-2019-9511 httpd24-httpd: HTTP/2: large amount of
+  data request leads to denial of service
+- Resolves: #1745680 - CVE-2019-9516 httpd24-httpd: HTTP/2: 0-length headers
   leads to denial of service
-- Resolves: #1745682 - CVE-2019-9517 httpd24-httpd: HTTP/2: request for large
+- Resolves: #1745683 - CVE-2019-9517 httpd24-httpd: HTTP/2: request for large
   response leads to denial of service
+
+* Wed Aug 07 2019 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-9
+- Resolves: #1696140 - CVE-2019-0217 httpd24-httpd: httpd: mod_auth_digest:
+  access control bypass due to race condition
+- Resolves: #1696095 - CVE-2019-0220 httpd24-httpd: httpd: URL normalization
+  inconsistency
+- Resolves: #1677498 - CVE-2018-17199 httpd24-httpd: httpd: mod_session_cookie
+  does not respect expiry time
+- Resolves: #1707636 - fix a regression introduced in r1740928
+- Resolves: #1669213 - `ExtendedStatus Off` directive when using mod_systemd
+  causes systemctl to hang
+- Resolves: #1673019 - httpd can not be started with mod_md enabled
 
 * Wed Apr 03 2019 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-8
 - Resolves: #1695429 - CVE-2019-0211 httpd24-httpd: httpd: privilege escalation
