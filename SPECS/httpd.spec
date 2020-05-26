@@ -51,7 +51,7 @@
 Summary: Apache HTTP Server
 Name: %{?scl:%scl_prefix}httpd
 Version: 2.4.34
-Release: 15%{?dist}
+Release: 18%{?dist}
 URL: http://httpd.apache.org/
 Source0: http://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2
 Source1: index.html
@@ -81,7 +81,6 @@ Source26: action-graceful.sh
 Source27: action-configtest.sh
 Source28: 00-optional.conf
 Source29: httpd-scl-wrapper
-Source30: 01-md.conf
 Source31: config.layout
 
 # Documentation
@@ -130,6 +129,11 @@ Patch84: httpd-2.4.34-r1842929+.patch
 Patch85: httpd-2.4.34-r1847288.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=1744120
 Patch86: httpd-2.4.34-r1865740.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1788976
+# patch only RHEL-7, where we ship mod_md
+%if %{enable_mod_md}
+Patch87: httpd-2.4.34-mod-md-mod-ssl-hooks.patch
+%endif
 
 # Security fixes
 Patch200: httpd-2.4.34-CVE-2018-11763.patch
@@ -151,6 +155,8 @@ Patch206: httpd-2.4.34-CVE-2018-17189.patch
 Patch207: httpd-2.4.34-CVE-2019-10092.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=1747290
 Patch208: httpd-2.4.34-CVE-2019-10097.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1747285
+Patch209: httpd-2.4.34-CVE-2019-10098.patch
 
 License: ASL 2.0
 Group: System Environment/Daemons
@@ -253,21 +259,6 @@ The mod_ssl module provides strong cryptography for the Apache Web
 server via the Secure Sockets Layer (SSL) and Transport Layer
 Security (TLS) protocols.
 
-%if %{enable_mod_md}
-%package -n %{?scl:%scl_prefix}mod_md
-Group: System Environment/Daemons
-Summary: Certificate provisioning using ACME for the Apache HTTP Server
-Requires: %{?scl:%scl_prefix}httpd = 0:%{version}-%{release}, %{?scl:%scl_prefix}httpd-mmn = %{mmnisa}
-BuildRequires: jansson-devel, %{?scl:%scl_prefix}libcurl-devel
-
-%description -n %{?scl:%scl_prefix}mod_md
-This module manages common properties of domains for one or more
-virtual hosts. Specifically it can use the ACME protocol (RFC Draft)
-to automate certificate provisioning. These will be configured for
-managed domains and their virtual hosts automatically. This includes
-renewal of certificates before they expire.
-%endif
-
 %package -n %{?scl:%scl_prefix}mod_proxy_html
 Group: System Environment/Daemons
 Summary: HTML and XML content filters for the Apache HTTP Server
@@ -361,6 +352,10 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 %patch84 -p1 -b .r1842929+
 %patch85 -p1 -b .r1847288
 %patch86 -p1 -b .r1865740
+# patch only RHEL-7, where we ship mod_md
+%if %{enable_mod_md}
+%patch87 -p1 -b .mod-md-mod-ssl-hooks
+%endif
 
 %patch200 -p1 -b .CVE-2018-11763
 %patch201 -p1 -b .CVE-2019-0211
@@ -371,6 +366,7 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 %patch206 -p1 -b .CVE-2018-17189
 %patch207 -p1 -b .CVE-2019-10092
 %patch208 -p1 -b .CVE-2019-10097
+%patch209 -p1 -b .CVE-2019-10098
 
 # Patch in the vendor string and the release string
 sed -i '/^#define PLATFORM/s/Unix/%{vstring}/' os/unix/os.h
@@ -453,6 +449,9 @@ export LYNX_PATH=/usr/bin/links
         --enable-cgid --enable-cgi \
         --enable-authn-anon --enable-authn-alias \
         --disable-imagemap  \
+%if %{enable_mod_md}
+        --disable-md \
+%endif
 	--localstatedir=%{_localstatedir}
 make %{?_smp_mflags}
 
@@ -528,9 +527,6 @@ for f in 00-base.conf 00-mpm.conf 00-lua.conf 01-cgi.conf 00-dav.conf \
          00-proxy.conf 00-ssl.conf 01-ldap.conf 00-proxyhtml.conf \
 %if %{use_systemd}
          00-systemd.conf \
-%endif
-%if %{enable_mod_md}
-         01-md.conf \
 %endif
          01-ldap.conf 01-session.conf 00-optional.conf; do
   install -m 644 -p $RPM_SOURCE_DIR/$f \
@@ -906,9 +902,6 @@ rm -rf $RPM_BUILD_ROOT
 %exclude %{_sysconfdir}/httpd/conf.modules.d/00-proxyhtml.conf
 %exclude %{_sysconfdir}/httpd/conf.modules.d/01-ldap.conf
 %exclude %{_sysconfdir}/httpd/conf.modules.d/01-session.conf
-%if %{enable_mod_md}
-%exclude %{_sysconfdir}/httpd/conf.modules.d/01-md.conf
-%endif
 
 %config(noreplace) %{_sysconfdir}/sysconfig/httpd
 %config(noreplace) %{_sysconfdir}/sysconfig/htcacheclean
@@ -1017,12 +1010,6 @@ rm -rf $RPM_BUILD_ROOT
 %{_libdir}/httpd/modules/mod_auth_form.so
 %config(noreplace) %{_sysconfdir}/httpd/conf.modules.d/01-session.conf
 
-%if %{enable_mod_md}
-%files -n %{?scl:%scl_prefix}mod_md
-%{_libdir}/httpd/modules/mod_md.so
-%config(noreplace) %{_sysconfdir}/httpd/conf.modules.d/01-md.conf
-%endif
-
 %files devel
 %defattr(-,root,root)
 %{_includedir}/httpd
@@ -1038,6 +1025,16 @@ rm -rf $RPM_BUILD_ROOT
 %endif
 
 %changelog
+* Tue Mar 17 2020 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-18
+- Related: #1743959 (CVE-2019-10098) - CVE-2019-10098 httpd: mod_rewrite
+  potential open redirect
+
+* Mon Feb 03 2020 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-16
+- remove bundled mod_md module
+- Resolves: #1788976 - RFE: updated collection for httpd 2.4
+- Resolves: #1743959 (CVE-2019-10098) - CVE-2019-10098 httpd: mod_rewrite 
+  potential open redirect
+
 * Wed Nov 13 2019 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-15
 - Related: #1725922 - duplicated cookie in Apache httpd with mod_session
 
