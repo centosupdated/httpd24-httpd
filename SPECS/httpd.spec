@@ -51,7 +51,7 @@
 Summary: Apache HTTP Server
 Name: %{?scl:%scl_prefix}httpd
 Version: 2.4.34
-Release: 18%{?dist}
+Release: 18%{?dist}.1
 URL: http://httpd.apache.org/
 Source0: http://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2
 Source1: index.html
@@ -157,6 +157,8 @@ Patch207: httpd-2.4.34-CVE-2019-10092.patch
 Patch208: httpd-2.4.34-CVE-2019-10097.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=1747285
 Patch209: httpd-2.4.34-CVE-2019-10098.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1866560
+Patch210: httpd-2.4.34-CVE-2020-9490.patch
 
 License: ASL 2.0
 Group: System Environment/Daemons
@@ -367,6 +369,7 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 %patch207 -p1 -b .CVE-2019-10092
 %patch208 -p1 -b .CVE-2019-10097
 %patch209 -p1 -b .CVE-2019-10098
+%patch210 -p1 -b .CVE-2020-9490
 
 # Patch in the vendor string and the release string
 sed -i '/^#define PLATFORM/s/Unix/%{vstring}/' os/unix/os.h
@@ -1025,6 +1028,10 @@ rm -rf $RPM_BUILD_ROOT
 %endif
 
 %changelog
+* Mon Aug 31 2020 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-18.1
+- Resolves: #1869068 - CVE-2020-9490 httpd24-httpd: httpd: Push diary
+  crash on specifically crafted HTTP/2 header
+
 * Tue Mar 17 2020 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-18
 - Related: #1743959 (CVE-2019-10098) - CVE-2019-10098 httpd: mod_rewrite
   potential open redirect
