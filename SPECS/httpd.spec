@@ -51,7 +51,7 @@
 Summary: Apache HTTP Server
 Name: %{?scl:%scl_prefix}httpd
 Version: 2.4.34
-Release: 18%{?dist}.1
+Release: 22%{?dist}
 URL: http://httpd.apache.org/
 Source0: http://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2
 Source1: index.html
@@ -104,6 +104,9 @@ Patch24: httpd-2.4.1-corelimit.patch
 Patch25: httpd-2.4.25-selinux.patch
 Patch27: httpd-2.4.2-icons.patch
 Patch30: httpd-2.4.4-cachehardmax.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1823836
+Patch31: httpd-2.4.34-session-expiry-updt-int.patch
+
 # Bug fixes
 Patch62: httpd-2.4.6-apachectl-status.patch
 Patch65: httpd-2.4.17-autoindex-revert.patch
@@ -134,6 +137,16 @@ Patch86: httpd-2.4.34-r1865740.patch
 %if %{enable_mod_md}
 Patch87: httpd-2.4.34-mod-md-mod-ssl-hooks.patch
 %endif
+# https://bugzilla.redhat.com/show_bug.cgi?id=1600579
+Patch88: httpd-2.4.34-r1864000.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1809494
+Patch89: httpd-2.4.34-r1738878.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1828812
+Patch90: httpd-2.4.34-r1862604.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1637891
+Patch91: httpd-2.4.34-pr37355.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1607737
+Patch92: httpd-2.4.34-r1841263+.patch
 
 # Security fixes
 Patch200: httpd-2.4.34-CVE-2018-11763.patch
@@ -157,8 +170,12 @@ Patch207: httpd-2.4.34-CVE-2019-10092.patch
 Patch208: httpd-2.4.34-CVE-2019-10097.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=1747285
 Patch209: httpd-2.4.34-CVE-2019-10098.patch
-# https://bugzilla.redhat.com/show_bug.cgi?id=1866560
+# https://bugzilla.redhat.com/show_bug.cgi?id=1869069
 Patch210: httpd-2.4.34-CVE-2020-9490.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1866563
+Patch211: httpd-2.4.34-CVE-2020-11984.patch
+# httpd-2.4.34-CVE-2020-11993.patch
+Patch212: httpd-2.4.34-CVE-2020-11993.patch
 
 License: ASL 2.0
 Group: System Environment/Daemons
@@ -337,6 +354,7 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 %patch25 -p1 -b .selinux
 %patch27 -p1 -b .icons
 %patch30 -p1 -b .cachehardmax
+%patch31 -p1 -b .session-expiry
 
 %patch65 -p1 -b .autoindexrevert
 %patch69 -p1 -b .envhttpd
@@ -358,6 +376,11 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 %if %{enable_mod_md}
 %patch87 -p1 -b .mod-md-mod-ssl-hooks
 %endif
+%patch88 -p1 -b .r1864000
+%patch89 -p1 -b .r1738878
+%patch90 -p1 -b .r1862604
+%patch91 -p1 -b .pr37355
+%patch92 -p1 -b .r1841263+
 
 %patch200 -p1 -b .CVE-2018-11763
 %patch201 -p1 -b .CVE-2019-0211
@@ -370,6 +393,8 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 %patch208 -p1 -b .CVE-2019-10097
 %patch209 -p1 -b .CVE-2019-10098
 %patch210 -p1 -b .CVE-2020-9490
+%patch211 -p1 -b .CVE-2020-11984
+%patch212 -p1 -b .CVE-2020-11993
 
 # Patch in the vendor string and the release string
 sed -i '/^#define PLATFORM/s/Unix/%{vstring}/' os/unix/os.h
@@ -1028,9 +1053,27 @@ rm -rf $RPM_BUILD_ROOT
 %endif
 
 %changelog
-* Mon Aug 31 2020 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-18.1
-- Resolves: #1869068 - CVE-2020-9490 httpd24-httpd: httpd: Push diary
-  crash on specifically crafted HTTP/2 header
+* Mon Sep 21 2020 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-22
+- Resolves: #1869076 - CVE-2020-11984 httpd24-httpd: httpd: mod_proxy_uswgi
+  buffer overflow
+- Resolves: #1607737 - TCP healthchecks failing falsely / not actually checking
+- Resolves: #1869078 - CVE-2020-11993 httpd24-httpd: httpd: mod_http2 concurrent
+  pool usage
+
+* Wed Sep 02 2020 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-21
+- Resolves: #1637891 - RHSCL httpd : mod_proxy should allow to specify
+  Proxy-Authorization in ProxyRemote directive 
+
+* Mon Aug 31 2020 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-20
+- Resolves: #1869069 - CVE-2020-9490 httpd24-httpd: httpd: Push diary crash
+  on specifically crafted HTTP/2 header
+
+* Thu Jul 30 2020 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-19
+- Resolves: #1823836 - Backport of SessionExpiryUpdateInterval directive
+- Resolves: #1600579 - mod_proxy_hcheck Doesn't perform checks in VirtualHost
+- Resolves: #1809494 - Backport Apache Bug 53098 - mod_proxy_ajp: patch to set
+  worker secret passed to tomcat
+- Resolves: #1828812 - httpd response contains garbage in Content-Type header
 
 * Tue Mar 17 2020 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-18
 - Related: #1743959 (CVE-2019-10098) - CVE-2019-10098 httpd: mod_rewrite
