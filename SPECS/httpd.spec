@@ -51,7 +51,7 @@
 Summary: Apache HTTP Server
 Name: %{?scl:%scl_prefix}httpd
 Version: 2.4.34
-Release: 22%{?dist}.1
+Release: 23%{?dist}.1
 URL: http://httpd.apache.org/
 Source0: http://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2
 Source1: index.html
@@ -176,8 +176,10 @@ Patch210: httpd-2.4.34-CVE-2020-9490.patch
 Patch211: httpd-2.4.34-CVE-2020-11984.patch
 # httpd-2.4.34-CVE-2020-11993.patch
 Patch212: httpd-2.4.34-CVE-2020-11993.patch
-# https://bugzilla.redhat.com/show_bug.cgi?id=2007237
+# https://bugzilla.redhat.com/show_bug.cgi?id=2005117
 Patch213: httpd-2.4.34-CVE-2021-40438.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=2034674
+Patch214: httpd-2.4.34-CVE-2021-44790.patch
 
 License: ASL 2.0
 Group: System Environment/Daemons
@@ -398,6 +400,7 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 %patch211 -p1 -b .CVE-2020-11984
 %patch212 -p1 -b .CVE-2020-11993
 %patch213 -p1 -b .CVE-2021-40438
+%patch214 -p1 -b .CVE-2021-44790
 
 # Patch in the vendor string and the release string
 sed -i '/^#define PLATFORM/s/Unix/%{vstring}/' os/unix/os.h
@@ -1056,8 +1059,12 @@ rm -rf $RPM_BUILD_ROOT
 %endif
 
 %changelog
-* Thu Sep 30 2021 Luboš Uhliarik <luhliari@redhat.com> - 2.4.34-22.1
-- Resolves: #2007237 - CVE-2021-40438 httpd24-httpd: httpd: mod_proxy: SSRF via
+* Mon Jan 10 2022 Luboš Uhliarik <luhliari@redhat.com> - 2.4.34-23.1
+- Resolves: #2035056 - CVE-2021-44790 httpd24-httpd: httpd: mod_lua: possible
+  buffer overflow when parsing multipart content
+
+* Thu Sep 30 2021 Luboš Uhliarik <luhliari@redhat.com> - 2.4.34-23
+- Resolves: #2007238 - CVE-2021-40438 httpd24-httpd: httpd: mod_proxy: SSRF via
   a crafted request uri-path
 
 * Mon Sep 21 2020 Lubos Uhliarik <luhliari@redhat.com> - 2.4.34-22
