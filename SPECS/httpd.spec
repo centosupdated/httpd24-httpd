@@ -51,7 +51,7 @@
 Summary: Apache HTTP Server
 Name: %{?scl:%scl_prefix}httpd
 Version: 2.4.34
-Release: 23%{?dist}.1
+Release: 23%{?dist}.2
 URL: http://httpd.apache.org/
 Source0: http://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2
 Source1: index.html
@@ -180,6 +180,8 @@ Patch212: httpd-2.4.34-CVE-2020-11993.patch
 Patch213: httpd-2.4.34-CVE-2021-40438.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=2034674
 Patch214: httpd-2.4.34-CVE-2021-44790.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=2064321
+Patch215: httpd-2.4.34-CVE-2022-22720.patch
 
 License: ASL 2.0
 Group: System Environment/Daemons
@@ -401,6 +403,7 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 %patch212 -p1 -b .CVE-2020-11993
 %patch213 -p1 -b .CVE-2021-40438
 %patch214 -p1 -b .CVE-2021-44790
+%patch215 -p1 -b .CVE-2022-22720
 
 # Patch in the vendor string and the release string
 sed -i '/^#define PLATFORM/s/Unix/%{vstring}/' os/unix/os.h
@@ -1059,6 +1062,10 @@ rm -rf $RPM_BUILD_ROOT
 %endif
 
 %changelog
+* Wed Mar 23 2022 Luboš Uhliarik <luhliari@redhat.com> - 2.4.34-23.2
+- Resolves: #2065438 - CVE-2022-22720 httpd24-httpd: httpd: HTTP request
+  smuggling vulnerability in Apache HTTP Server 2.4.52 and earlier
+
 * Mon Jan 10 2022 Luboš Uhliarik <luhliari@redhat.com> - 2.4.34-23.1
 - Resolves: #2035056 - CVE-2021-44790 httpd24-httpd: httpd: mod_lua: possible
   buffer overflow when parsing multipart content
