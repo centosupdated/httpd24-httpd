@@ -51,7 +51,7 @@
 Summary: Apache HTTP Server
 Name: %{?scl:%scl_prefix}httpd
 Version: 2.4.34
-Release: 23%{?dist}.2
+Release: 23%{?dist}.5
 URL: http://httpd.apache.org/
 Source0: http://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2
 Source1: index.html
@@ -182,6 +182,36 @@ Patch213: httpd-2.4.34-CVE-2021-40438.patch
 Patch214: httpd-2.4.34-CVE-2021-44790.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=2064321
 Patch215: httpd-2.4.34-CVE-2022-22720.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1996513
+Patch216: httpd-2.4.34-CVE-2021-33193.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=2007192
+Patch217: httpd-2.4.34-CVE-2021-34798.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=2007196
+Patch218: httpd-2.4.34-CVE-2021-39275.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=2007200
+Patch219: httpd-2.4.34-CVE-2021-36160.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=2035029
+Patch220: httpd-2.4.34-CVE-2021-44224.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=2065236
+Patch221: httpd-2.4.34-CVE-2022-22719.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=2066263
+Patch222: httpd-2.4.34-CVE-2022-23943.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=2066794
+Patch223: httpd-2.4.34-CVE-2022-22721.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=2096999
+Patch224: httpd-2.4.34-CVE-2022-26377.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=2097017
+Patch225: httpd-2.4.34-CVE-2022-28614.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=2097033
+Patch226: httpd-2.4.34-CVE-2022-28615.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=2097453
+Patch227: httpd-2.4.34-CVE-2022-29404.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=2097460
+Patch228: httpd-2.4.34-CVE-2022-30522.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=2097482
+Patch229: httpd-2.4.34-CVE-2022-30556.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=2098249
+Patch230: httpd-2.4.34-CVE-2022-31813.patch
 
 License: ASL 2.0
 Group: System Environment/Daemons
@@ -404,6 +434,21 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 %patch213 -p1 -b .CVE-2021-40438
 %patch214 -p1 -b .CVE-2021-44790
 %patch215 -p1 -b .CVE-2022-22720
+%patch216 -p1 -b .CVE-2021-33193
+%patch217 -p1 -b .CVE-2021-34798
+%patch218 -p1 -b .CVE-2021-39275
+%patch219 -p1 -b .CVE-2021-36160
+%patch220 -p1 -b .CVE-2021-44224
+%patch221 -p1 -b .CVE-2022-22719
+%patch222 -p1 -b .CVE-2022-23943
+%patch223 -p1 -b .CVE-2022-22721
+%patch224 -p1 -b .CVE-2022-26377
+%patch225 -p1 -b .CVE-2022-28614
+%patch226 -p1 -b .CVE-2022-28615
+%patch227 -p1 -b .CVE-2022-29404
+%patch228 -p1 -b .CVE-2022-30522
+%patch229 -p1 -b .CVE-2022-30556
+%patch230 -p1 -b .CVE-2022-31813
 
 # Patch in the vendor string and the release string
 sed -i '/^#define PLATFORM/s/Unix/%{vstring}/' os/unix/os.h
@@ -1062,6 +1107,45 @@ rm -rf $RPM_BUILD_ROOT
 %endif
 
 %changelog
+* Tue Sep 20 2022 Luboš Uhliarik <luhliari@redhat.com> - 2.4.34-23.5
+- Related: #2035029 - CVE-2021-44224 httpd24-httpd: httpd: possible NULL
+  dereference or SSRF in forward proxy configurations
+
+* Thu Sep 15 2022 Luboš Uhliarik <luhliari@redhat.com> - 2.4.34-23.4
+- Resolves: #2022319 - proxy rewrite to unix socket fails fix
+
+* Wed Sep 07 2022 Luboš Uhliarik <luhliari@redhat.com> - 2.4.34-23.3
+- Resolves: #1996513 - CVE-2021-33193 httpd24-httpd: httpd: Request splitting
+  via HTTP/2 method injection and mod_proxy
+- Resolves: #2007192 - CVE-2021-34798 httpd24-httpd: httpd: NULL pointer
+  dereference via malformed requests
+- Resolves: #2007196 - CVE-2021-39275 httpd24-httpd: httpd: out-of-bounds
+  write in ap_escape_quotes() via malicious input
+- Resolves: #2007200 - CVE-2021-36160 httpd24-httpd: httpd: mod_proxy_uwsgi: 
+  out-of-bounds read via a crafted request uri-path
+- Resolves: #2035029 - CVE-2021-44224 httpd24-httpd: httpd: possible NULL 
+  dereference or SSRF in forward proxy configurations
+- Resolves: #2065236 - CVE-2022-22719 httpd24-httpd: httpd: mod_lua: Use of
+  uninitialized value of in r:parsebody
+- Resolves: #2066263 - CVE-2022-23943 httpd24-httpd: httpd: mod_sed: Read/write
+  beyond bounds
+- Resolves: #2066794 - CVE-2022-22721 httpd24-httpd: httpd: core: Possible
+  buffer overflow with very large or unlimited LimitXMLRequestBody
+- Resolves: #2096999 - CVE-2022-26377 httpd24-httpd: httpd: mod_proxy_ajp:
+  Possible request smuggling
+- Resolves: #2097017 - CVE-2022-28614 httpd24-httpd: httpd: out-of-bounds read
+  via ap_rwrite()
+- Resolves: #2097033 - CVE-2022-28615 httpd24-httpd: httpd: out-of-bounds read
+  in ap_strcmp_match()
+- Resolves: #2097453 - CVE-2022-29404 httpd24-httpd: httpd: mod_lua: DoS in
+  r:parsebody
+- Resolves: #2097460 - CVE-2022-30522 httpd24-httpd: httpd: mod_sed: DoS
+  vulnerability
+- Resolves: #2097482 - CVE-2022-30556 httpd24-httpd: httpd: mod_lua: Information
+  disclosure with websockets
+- Resolves: #2098249 - CVE-2022-31813 httpd24-httpd: httpd: mod_proxy:
+  X-Forwarded-For dropped by hop-by-hop mechanism
+
 * Wed Mar 23 2022 Luboš Uhliarik <luhliari@redhat.com> - 2.4.34-23.2
 - Resolves: #2065438 - CVE-2022-22720 httpd24-httpd: httpd: HTTP request
   smuggling vulnerability in Apache HTTP Server 2.4.52 and earlier
