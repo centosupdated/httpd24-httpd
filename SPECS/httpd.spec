@@ -51,7 +51,7 @@
 Summary: Apache HTTP Server
 Name: %{?scl:%scl_prefix}httpd
 Version: 2.4.34
-Release: 23%{?dist}.5
+Release: 23%{?dist}.6
 URL: http://httpd.apache.org/
 Source0: http://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2
 Source1: index.html
@@ -212,6 +212,8 @@ Patch228: httpd-2.4.34-CVE-2022-30522.patch
 Patch229: httpd-2.4.34-CVE-2022-30556.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=2098249
 Patch230: httpd-2.4.34-CVE-2022-31813.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=2176209
+Patch231: httpd-2.4.34-CVE-2023-25690.patch
 
 License: ASL 2.0
 Group: System Environment/Daemons
@@ -449,6 +451,7 @@ export LD_LIBRARY_PATH=%{_libdir}:$LD_LIBRARY_PATH
 %patch228 -p1 -b .CVE-2022-30522
 %patch229 -p1 -b .CVE-2022-30556
 %patch230 -p1 -b .CVE-2022-31813
+%patch231 -p1 -b .CVE-2023-25690
 
 # Patch in the vendor string and the release string
 sed -i '/^#define PLATFORM/s/Unix/%{vstring}/' os/unix/os.h
@@ -1107,6 +1110,10 @@ rm -rf $RPM_BUILD_ROOT
 %endif
 
 %changelog
+* Thu Apr 13 2023 Luboš Uhliarik <luhliari@redhat.com> - 2.4.34-23.6
+- Resolves: #2176722 - CVE-2023-25690 httpd24-httpd: httpd: HTTP request
+  splitting with mod_rewrite and mod_proxy
+
 * Tue Sep 20 2022 Luboš Uhliarik <luhliari@redhat.com> - 2.4.34-23.5
 - Related: #2035029 - CVE-2021-44224 httpd24-httpd: httpd: possible NULL
   dereference or SSRF in forward proxy configurations
